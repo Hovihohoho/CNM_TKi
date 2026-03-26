@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý vé sự kiện - <%= typeof user !== 'undefined' ? user.name : 'Việt' %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .card-img-top { height: 200px; object-fit: cover; }
+        .badge-discount { position: absolute; top: 10px; right: 10px; }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="container py-5">
+        <h2 class="text-center mb-4 text-primary fw-bold">HỆ THỐNG QUẢN LÝ VÉ SỰ KIỆN</h2>
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <form class="row g-3">
+                    <div class="col-md-5">
+                        <input type="text" name="search" class="form-control" placeholder="Tìm tên sự kiện hoặc người sở hữu...">
+                    </div>
+                    <div class="col-md-3">
+                        <select name="status" class="form-select">
+                            <option value="">-- Tất cả trạng thái --</option>
+                            <option value="Upcoming">Upcoming</option>
+                            <option value="Sold">Sold</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">Lọc / Tìm</button>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#addModal">+ Thêm vé</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="row">
+            <% if (tickets.length === 0) { %>
+                <div class="col-12 text-center text-muted">Chưa có vé nào được lưu.</div>
+            <% } %>
+            <% tickets.forEach(ticket => { %>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 shadow-sm border-0 position-relative">
+                        <% if (ticket.isDiscounted === 'Được giảm giá') { %>
+                            <span class="badge bg-danger badge-discount">GIẢM GIÁ</span>
+                        <% } %>
+                        
+                        <img src="<%= ticket.imageUrl %>" class="card-img-top" alt="Event Image" onerror="this.src='https://via.placeholder.com/300x200?text=No+Image'">
+                        
+                        <div class="card-body">
+                            <h5 class="card-title text-uppercase text-truncate"><%= ticket.eventName %></h5>
+                            <p class="mb-1 text-muted small">ID: <%= ticket.ticketId %></p>
+                            <p class="mb-1"><b>Người mua:</b> <%= ticket.holderName %></p>
+                            <p class="mb-1"><b>Hạng vé:</b> <span class="badge bg-info text-dark"><%= ticket.category %></span></p>
+                            <p class="mb-1"><b>Ngày:</b> <%= ticket.eventDate %></p>
+                            <p class="mb-1"><b>Trạng thái:</b> <span class="badge <%= ticket.status === 'Upcoming' ? 'bg-success' : 'bg-warning' %>"><%= ticket.status %></span></p>
+                            <hr>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-decoration-line-through text-muted mb-0 small"><%= ticket.totalAmount.toLocaleString() %> VND</p>
+                                    <p class="text-danger fw-bold fs-5 mb-0"><%= ticket.finalAmount.toLocaleString() %> VND</p>
+                                </div>
+                                <small class="text-muted"><%= ticket.isDiscounted %></small>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 d-flex gap-2">
+                            <button onclick="editTicket('<%= ticket.ticketId %>')" class="btn btn-outline-warning btn-sm flex-grow-1">Sửa</button>
+                            <a href="/delete/<%= ticket.ticketId %>" class="btn btn-outline-danger btn-sm flex-grow-1" onclick="return confirm('Xóa vé này?')">Xóa</a>
+                        </div>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form action="/add" method="POST" enctype="multipart/form-data" class="modal-content">
+                <div class="modal-header bg-success text-white"><h5>Thêm Vé Sự Kiện</h5></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label>Tên sự kiện</label><input type="text" name="eventName" class="form-control" required></div>
+                    <div class="mb-2"><label>Người sở hữu</label><input type="text" name="holderName" class="form-control" required></div>
+                    <div class="mb-2">
+                        <label>Hạng vé</label>
+                        <select name="category" class="form-select">
+                            <option value="Standard">Standard</option>
+                            <option value="VIP">VIP</option>
+                            <option value="VVIP">VVIP</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label>Số lượng</label><input type="number" name="quantity" class="form-control" required min="1"></div>
+                        <div class="col-6 mb-2"><label>Giá vé</label><input type="number" name="pricePerTicket" class="form-control" required min="1"></div>
+                    </div>
+                    <div class="mb-2"><label>Ngày tổ chức</label><input type="date" name="eventDate" class="form-control" required></div>
+                    <div class="mb-2">
+                        <label>Trạng thái</label>
+                        <select name="status" class="form-select">
+                            <option value="Upcoming">Upcoming</option>
+                            <option value="Sold">Sold</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="mb-2"><label>Ảnh/QR minh họa</label><input type="file" name="image" class="form-control" accept="image/*" required></div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-success w-100">Lưu thông tin</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="editForm" method="POST" enctype="multipart/form-data" class="modal-content border-warning">
+                <div class="modal-header bg-warning"><h5>Cập nhật thông tin vé</h5></div>
+                <div class="modal-body" id="editBody">
+                    <div class="mb-2"><label>Tên sự kiện</label><input type="text" name="eventName" id="editName" class="form-control" required></div>
+                    <div class="mb-2">
+                        <label>Hạng vé</label>
+                        <select name="category" id="editCategory" class="form-select">
+                            <option value="Standard">Standard</option>
+                            <option value="VIP">VIP</option>
+                            <option value="VVIP">VVIP</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label>Số lượng</label><input type="number" name="quantity" id="editQty" class="form-control" required min="1"></div>
+                        <div class="col-6 mb-2"><label>Giá vé</label><input type="number" name="pricePerTicket" id="editPrice" class="form-control" required min="1"></div>
+                    </div>
+                    <div class="mb-2">
+                        <label>Trạng thái</label>
+                        <select name="status" id="editStatus" class="form-select">
+                            <option value="Upcoming">Upcoming</option>
+                            <option value="Sold">Sold</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div class="mb-2"><label>Thay đổi ảnh (không chọn sẽ giữ ảnh cũ)</label><input type="file" name="image" class="form-control" accept="image/*"></div>
+                </div>
+                <div class="modal-footer"><button type="submit" class="btn btn-warning w-100">Cập nhật</button></div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        async function editTicket(id) {
+            const res = await fetch('/ticket/' + id);
+            const ticket = await res.json();
+            document.getElementById('editName').value = ticket.eventName;
+            document.getElementById('editCategory').value = ticket.category;
+            document.getElementById('editQty').value = ticket.quantity;
+            document.getElementById('editPrice').value = ticket.pricePerTicket;
+            document.getElementById('editStatus').value = ticket.status;
+            document.getElementById('editForm').action = '/edit/' + id;
+            new bootstrap.Modal(document.getElementById('editModal')).show();
+        }
+    </script>
+</body>
+</html>

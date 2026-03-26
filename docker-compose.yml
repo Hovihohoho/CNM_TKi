@@ -1,0 +1,22 @@
+services:
+  # Container Database (Đã chạy thành công)
+  dynamodb-local:
+    image: amazon/dynamodb-local
+    container_name: dynamodb-local
+    ports:
+      - "8000:8000"
+    command: "-jar DynamoDBLocal.jar -sharedDb -dbPath ."
+
+  # Container Ứng dụng Node.js (Cần thêm vào)
+  app:
+    build: .
+    container_name: event-app
+    ports:
+      - "3000:3000"
+    environment:
+      - AWS_ACCESS_KEY_ID=fakeMyKeyId
+      - AWS_SECRET_ACCESS_KEY=fakeSecretAccessKey
+      - AWS_REGION=us-east-1
+      - DYNAMODB_ENDPOINT=http://dynamodb-local:8000
+    depends_on:
+      - dynamodb-local
